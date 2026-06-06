@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gala Time Tracker</title>
+  <style>
+    :root {
+      --black: #0d090d;
+      --panel: #17101a;
+      --panel-2: #211729;
+      --crimson: #8f1d2c;
+      --crimson-bright: #c23a45;
+      --purple: #4a354f;
+      --brass: #c5a15a;
+      --brass-dim: #8e7647;
+      --paper: #f0e4c8;
+      --muted: #bcae9b;
+      --danger: #ff5964;
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--paper);
+      background:
+        radial-gradient(circle at top left, rgba(143, 29, 44, 0.34), transparent 34rem),
+        linear-gradient(135deg, #090609 0%, #15101b 44%, #211328 100%);
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 18px 0 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0 16px;
+      border-bottom: 1px solid rgba(197, 161, 90, 0.4);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--brass);
+      font-size: clamp(2rem, 6vw, 4.25rem);
+      font-weight: 700;
+      line-height: 0.95;
+      text-transform: uppercase;
+    }
+
+    .arrival {
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(310px, 0.75fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(33, 23, 41, 0.96), rgba(18, 12, 20, 0.96));
+      border: 1px solid rgba(197, 161, 90, 0.36);
+      border-radius: 8px;
+      box-shadow: 0 18px 42px var(--shadow);
+      padding: 16px;
+    }
+
+    .clock-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .time-label,
+    .section-label {
+      color: var(--brass-dim);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .current-time {
+      color: var(--paper);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: clamp(4rem, 16vw, 9rem);
+      font-weight: 900;
+      line-height: 0.9;
+      text-shadow: 0 5px 0 rgba(143, 29, 44, 0.3);
+    }
+
+    .remaining {
+      min-width: 210px;
+      padding: 14px;
+      background: rgba(13, 9, 13, 0.62);
+      border: 1px solid rgba(197, 161, 90, 0.26);
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .remaining strong {
+      display: block;
+      color: var(--brass);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 2.25rem;
+      line-height: 1;
+      margin-top: 5px;
+    }
+
+    .status {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(13, 9, 13, 0.58);
+      border: 1px solid rgba(197, 161, 90, 0.2);
+      color: var(--muted);
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .status.warning {
+      border-color: rgba(255, 89, 100, 0.62);
+      color: #ffd4d6;
+      background: rgba(143, 29, 44, 0.42);
+    }
+
+    .status.arrived {
+      border-color: var(--danger);
+      color: #fff;
+      background: linear-gradient(90deg, rgba(143, 29, 44, 0.9), rgba(74, 53, 79, 0.9));
+      box-shadow: inset 0 0 20px rgba(255, 89, 100, 0.25);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .btn {
+      min-height: 58px;
+      border: 1px solid rgba(197, 161, 90, 0.42);
+      border-radius: 8px;
+      color: var(--paper);
+      background: linear-gradient(180deg, #33243a, #1b111e);
+      cursor: pointer;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 10px 12px;
+      text-align: left;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--brass);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn span {
+      display: block;
+      color: var(--brass);
+      font-size: 0.84rem;
+      margin-top: 4px;
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, #9b2533, #5b1220);
+      border-color: rgba(255, 218, 139, 0.52);
+    }
+
+    .btn.secondary {
+      min-height: 48px;
+      background: rgba(13, 9, 13, 0.65);
+      text-align: center;
+    }
+
+    .custom {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr) 120px;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      color: var(--paper);
+      background: rgba(13, 9, 13, 0.72);
+      border: 1px solid rgba(197, 161, 90, 0.36);
+      border-radius: 8px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--brass);
+      box-shadow: 0 0 0 3px rgba(197, 161, 90, 0.18);
+    }
+
+    input::placeholder {
+      color: rgba(240, 228, 200, 0.48);
+    }
+
+    .utility-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .side {
+      display: grid;
+      gap: 16px;
+    }
+
+    .suspicion-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .suspicion-value {
+      color: var(--brass);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    .pips {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .pip {
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(13, 9, 13, 0.82);
+      border: 1px solid rgba(197, 161, 90, 0.28);
+    }
+
+    .pip.filled {
+      background: linear-gradient(90deg, var(--crimson), var(--brass));
+      border-color: rgba(255, 218, 139, 0.62);
+    }
+
+    .suspicion-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .suspicion-message {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      background: rgba(13, 9, 13, 0.52);
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .log {
+      max-height: 430px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .entry {
+      display: grid;
+      gap: 2px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(197, 161, 90, 0.16);
+    }
+
+    .entry-time {
+      color: var(--brass);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    .entry-reason {
+      color: var(--paper);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 0.96rem;
+      line-height: 1.35;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      padding: 12px 0 4px;
+    }
+
+    @media (max-width: 850px) {
+      main,
+      .time-row {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .arrival {
+        text-align: left;
+        white-space: normal;
+      }
+
+      .actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .custom {
+        grid-template-columns: 96px minmax(0, 1fr);
+      }
+
+      .custom .primary {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        width: min(100% - 14px, 1180px);
+        padding-top: 8px;
+      }
+
+      .panel {
+        padding: 12px;
+      }
+
+      .actions,
+      .custom,
+      .utility-row {
+        grid-template-columns: 1fr;
+      }
+
+      .btn {
+        min-height: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Gala Time Tracker</h1>
+      <div class="arrival">Session start: 9:05 PM<br>Sereth arrives: 10:00 PM</div>
+    </header>
+
+    <main>
+      <section class="panel clock-panel" aria-label="Time tracker">
+        <div class="time-row">
+          <div>
+            <div class="time-label">Current in-game time</div>
+            <div class="current-time" id="currentTime">9:05 PM</div>
+          </div>
+          <div class="remaining">
+            <div class="time-label">Until Sereth</div>
+            <strong id="remainingTime">55m</strong>
+          </div>
+        </div>
+
+        <div class="status" id="timeStatus">The estate still hums with music and careless laughter.</div>
+
+        <div class="actions" aria-label="Quick time buttons">
+          <button class="btn" data-minutes="1" data-reason="Pass-through room">Pass-through room <span>+1 minute</span></button>
+          <button class="btn" data-minutes="2" data-reason="Normal locked door">Normal locked door <span>+2 minutes</span></button>
+          <button class="btn" data-minutes="5" data-reason="Secure locked door">Secure locked door <span>+5 minutes</span></button>
+          <button class="btn" data-minutes="2" data-reason="Stairs between floors">Stairs between floors <span>+2 minutes</span></button>
+          <button class="btn" data-minutes="5" data-reason="Quick room search">Quick room search <span>+5 minutes</span></button>
+          <button class="btn" data-minutes="10" data-reason="Thorough room search">Thorough room search <span>+10 minutes</span></button>
+        </div>
+
+        <div>
+          <div class="section-label">Custom time add</div>
+          <div class="custom">
+            <input id="customMinutes" type="number" min="1" step="1" placeholder="Minutes" aria-label="Custom minutes">
+            <input id="customNote" type="text" maxlength="80" placeholder="Short note, e.g. bribed footman" aria-label="Custom note">
+            <button class="btn primary" id="addCustom">Add Time</button>
+          </div>
+        </div>
+
+        <div class="utility-row">
+          <button class="btn secondary" id="undo">Undo Last Time Change</button>
+          <button class="btn secondary" id="reset">Reset to 9:05 PM</button>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel" aria-label="Suspicion clock">
+          <div class="suspicion-top">
+            <div class="section-label">Suspicion Clock</div>
+            <div class="suspicion-value"><span id="suspicionValue">0</span>/6</div>
+          </div>
+          <div class="pips" id="pips" aria-hidden="true"></div>
+          <div class="suspicion-controls">
+            <button class="btn secondary" id="suspicionDown">Decrease</button>
+            <button class="btn secondary" id="suspicionUp">Increase</button>
+          </div>
+          <div class="suspicion-message" id="suspicionMessage">No one suspects the guests.</div>
+        </section>
+
+        <section class="panel" aria-label="Time log">
+          <div class="log-head">
+            <div class="section-label">Log</div>
+            <button class="btn secondary" id="clearLog">Clear Log</button>
+          </div>
+          <div class="log" id="log"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const START_MINUTES = 21 * 60 + 5;
+    const WARNING_MINUTES = 21 * 60 + 45;
+    const ARRIVAL_MINUTES = 22 * 60;
+    const STORAGE_KEY = "galaTimeTrackerState";
+
+    const currentTimeEl = document.getElementById("currentTime");
+    const remainingTimeEl = document.getElementById("remainingTime");
+    const timeStatusEl = document.getElementById("timeStatus");
+    const customMinutesEl = document.getElementById("customMinutes");
+    const customNoteEl = document.getElementById("customNote");
+    const logEl = document.getElementById("log");
+    const suspicionValueEl = document.getElementById("suspicionValue");
+    const suspicionMessageEl = document.getElementById("suspicionMessage");
+    const pipsEl = document.getElementById("pips");
+
+    let state = loadState();
+
+    function loadState() {
+      const fallback = {
+        minutes: START_MINUTES,
+        log: [],
+        history: [],
+        suspicion: 0
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || typeof saved.minutes !== "number") return fallback;
+        return {
+          minutes: saved.minutes,
+          log: Array.isArray(saved.log) ? saved.log : [],
+          history: Array.isArray(saved.history) ? saved.history : [],
+          suspicion: Number.isInteger(saved.suspicion) ? Math.min(6, Math.max(0, saved.suspicion)) : 0
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatTime(totalMinutes) {
+      const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+      const hours24 = Math.floor(normalized / 60);
+      const minutes = normalized % 60;
+      const suffix = hours24 >= 12 ? "PM" : "AM";
+      const hours12 = hours24 % 12 || 12;
+      return `${hours12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+    }
+
+    function formatRemaining(minutes) {
+      if (minutes <= 0) return "0m";
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return hours ? `${hours}h ${mins}m` : `${mins}m`;
+    }
+
+    function addTime(minutes, reason) {
+      if (!Number.isFinite(minutes) || minutes <= 0) return;
+
+      const previousMinutes = state.minutes;
+      state.minutes += minutes;
+      state.history.push({ previousMinutes, logLength: state.log.length });
+      state.log.unshift({
+        reason: `${reason} (+${minutes} min)`,
+        time: formatTime(state.minutes),
+        createdAt: new Date().toISOString()
+      });
+
+      saveState();
+      render();
+    }
+
+    function undoLast() {
+      const last = state.history.pop();
+      if (!last) return;
+      state.minutes = last.previousMinutes;
+      state.log = state.log.slice(0, last.logLength);
+      saveState();
+      render();
+    }
+
+    function resetClock() {
+      state.minutes = START_MINUTES;
+      state.history = [];
+      state.log.unshift({
+        reason: "Clock reset to session start",
+        time: formatTime(state.minutes),
+        createdAt: new Date().toISOString()
+      });
+      saveState();
+      render();
+    }
+
+    function clearLog() {
+      state.log = [];
+      state.history = [];
+      saveState();
+      render();
+    }
+
+    function setSuspicion(nextValue) {
+      state.suspicion = Math.min(6, Math.max(0, nextValue));
+      saveState();
+      render();
+    }
+
+    function suspicionMessage(value) {
+      if (value >= 6) return "Lockdown begins.";
+      if (value >= 5) return "Security is actively searching.";
+      if (value >= 3) return "Guards are attentive.";
+      return "No one suspects the guests.";
+    }
+
+    function renderTimeStatus() {
+      const remaining = ARRIVAL_MINUTES - state.minutes;
+      currentTimeEl.textContent = formatTime(state.minutes);
+      remainingTimeEl.textContent = formatRemaining(remaining);
+
+      timeStatusEl.className = "status";
+      if (state.minutes >= ARRIVAL_MINUTES) {
+        timeStatusEl.textContent = "SERETH HAS ARRIVED";
+        timeStatusEl.classList.add("arrived");
+      } else if (state.minutes >= WARNING_MINUTES) {
+        timeStatusEl.textContent = "Warning: Sereth's arrival is close.";
+        timeStatusEl.classList.add("warning");
+      } else {
+        timeStatusEl.textContent = "The estate still hums with music and careless laughter.";
+      }
+    }
+
+    function renderSuspicion() {
+      suspicionValueEl.textContent = state.suspicion;
+      suspicionMessageEl.textContent = suspicionMessage(state.suspicion);
+      pipsEl.innerHTML = "";
+
+      for (let index = 1; index <= 6; index += 1) {
+        const pip = document.createElement("div");
+        pip.className = index <= state.suspicion ? "pip filled" : "pip";
+        pipsEl.appendChild(pip);
+      }
+    }
+
+    function renderLog() {
+      logEl.innerHTML = "";
+
+      if (!state.log.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No time changes logged yet.";
+        logEl.appendChild(empty);
+        return;
+      }
+
+      state.log.forEach((entry) => {
+        const item = document.createElement("div");
+        item.className = "entry";
+
+        const time = document.createElement("div");
+        time.className = "entry-time";
+        time.textContent = entry.time;
+
+        const reason = document.createElement("div");
+        reason.className = "entry-reason";
+        reason.textContent = entry.reason;
+
+        item.append(time, reason);
+        logEl.appendChild(item);
+      });
+    }
+
+    function render() {
+      renderTimeStatus();
+      renderSuspicion();
+      renderLog();
+    }
+
+    document.querySelectorAll("[data-minutes]").forEach((button) => {
+      button.addEventListener("click", () => {
+        addTime(Number(button.dataset.minutes), button.dataset.reason);
+      });
+    });
+
+    document.getElementById("addCustom").addEventListener("click", () => {
+      const minutes = Number(customMinutesEl.value);
+      const note = customNoteEl.value.trim() || "Custom time";
+      addTime(minutes, note);
+      customMinutesEl.value = "";
+      customNoteEl.value = "";
+      customMinutesEl.focus();
+    });
+
+    customMinutesEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") document.getElementById("addCustom").click();
+    });
+
+    customNoteEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") document.getElementById("addCustom").click();
+    });
+
+    document.getElementById("undo").addEventListener("click", undoLast);
+    document.getElementById("reset").addEventListener("click", resetClock);
+    document.getElementById("clearLog").addEventListener("click", clearLog);
+    document.getElementById("suspicionDown").addEventListener("click", () => setSuspicion(state.suspicion - 1));
+    document.getElementById("suspicionUp").addEventListener("click", () => setSuspicion(state.suspicion + 1));
+
+    render();
+  </script>
+</body>
+</html>
